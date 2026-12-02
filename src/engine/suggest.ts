@@ -5,7 +5,7 @@ import { type Guests, portionsOf, scaleIngredient } from './scale';
 import { mealTargets, proteinFit } from './targets';
 import { BASICS } from './basics';
 import { seasonOf, seasonalIngredientsOf } from './season';
-import type { Season } from '../types';
+import type { Cuisine, Season } from '../types';
 
 export { BASICS } from './basics';
 
@@ -22,6 +22,8 @@ export interface SuggestInput {
   limit?: number;
   /** Saison de référence (par défaut : la saison actuelle). */
   season?: Season;
+  /** Cuisines retenues. Vide ou absent : toutes les cuisines. */
+  cuisines?: Cuisine[];
 }
 
 export interface Suggestion {
@@ -64,12 +66,13 @@ function dietMissing(profile: Profile, dish: Dish): DietTag[] {
 }
 
 export function suggestDishes(input: SuggestInput): SuggestResult {
-  const { meal, guests, pantry, profiles, maxTimeMinutes, limit = 5, season = seasonOf() } = input;
+  const { meal, guests, pantry, profiles, maxTimeMinutes, limit = 5, season = seasonOf(), cuisines = [] } = input;
   const suggestions: Suggestion[] = [];
   const excluded: Exclusion[] = [];
 
   for (const dish of DISHES) {
     if (!dish.mealTypes.includes(meal)) continue;
+    if (cuisines.length && !cuisines.includes(dish.cuisine)) continue;
 
     // 1. Exclusions strictes : sécurité et régime, jamais proposées silencieusement.
     const blockers: string[] = [];

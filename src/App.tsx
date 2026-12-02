@@ -8,6 +8,8 @@ import type { Guests } from './engine/scale';
 import { loadState, saveState, type AppState } from './profiles/store';
 import type { MealType } from './types';
 import { SEASON_LABELS, seasonOf } from './engine/season';
+import type { Cuisine } from './types';
+import { CUISINE_LABELS } from './components/DishCard';
 
 export default function App() {
   const [state, setState] = useState<AppState>(() => loadState());
@@ -18,6 +20,7 @@ export default function App() {
   const [tab, setTab] = useState<'repas' | 'frigo' | 'foyer'>('repas');
   const [showSeasonal, setShowSeasonal] = useState(false);
   const [page, setPage] = useState(0);
+  const [cuisines, setCuisines] = useState<Cuisine[]>([]);
   const PAGE_SIZE = 6;
 
   useEffect(() => saveState(state), [state]);
@@ -38,8 +41,9 @@ export default function App() {
         profiles: eating.length ? eating : state.household.profiles,
         maxTimeMinutes: maxTime === '' ? undefined : maxTime,
         limit: 200,
+        cuisines,
       }),
-    [meal, guests, pantry, eating, maxTime, state.household.profiles],
+    [meal, guests, pantry, eating, maxTime, state.household.profiles, cuisines],
   );
   const pageCount = Math.max(1, Math.ceil(ranked.suggestions.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount - 1);
@@ -52,7 +56,7 @@ export default function App() {
   );
 
   // Revenir à la première page dès que le contexte change.
-  useEffect(() => setPage(0), [meal, guests, pantry, eating, maxTime]);
+  useEffect(() => setPage(0), [meal, guests, pantry, eating, maxTime, cuisines]);
 
   const setPantry = (next: Set<string>) => setState({ ...state, pantry: [...next] });
 
@@ -68,8 +72,9 @@ export default function App() {
         maxTimeMinutes: maxTime === '' ? undefined : maxTime,
         limit: 80,
         season: currentSeason,
+        cuisines,
       }).suggestions.find((x) => x.seasonal),
-    [meal, guests, pantry, eating, maxTime, state.household.profiles, currentSeason],
+    [meal, guests, pantry, eating, maxTime, state.household.profiles, currentSeason, cuisines],
   );
 
   return (
@@ -126,6 +131,25 @@ export default function App() {
                 <option value={60}>1 h</option>
               </select>
             </label>
+
+            <fieldset>
+              <legend>Cuisines (une ou plusieurs ; aucune = toutes)</legend>
+              <div className="chips">
+                {(Object.keys(CUISINE_LABELS) as Cuisine[]).map((c) => {
+                  const on = cuisines.includes(c);
+                  return (
+                    <button
+                      key={c}
+                      type="button"
+                      className={on ? 'chip on' : 'chip'}
+                      onClick={() => setCuisines(on ? cuisines.filter((x) => x !== c) : [...cuisines, c])}
+                    >
+                      {CUISINE_LABELS[c]}
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
 
             <fieldset>
               <legend>Qui mange ?</legend>

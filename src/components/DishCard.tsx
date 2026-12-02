@@ -7,7 +7,7 @@ import { PHOTOS } from '../data/photos';
 import { PRESENTATION } from '../data/presentation';
 
 const UNIT_LABELS: Record<string, string> = { g: 'g', ml: 'ml', piece: '', cs: 'c. à soupe', cc: 'c. à café', pincee: 'pincée' };
-const CUISINE_LABELS: Record<string, string> = { tunisien: 'Tunisien', italien: 'Italien', fusion: 'Fusion tuniso-italienne', international: 'Autre cuisine' };
+export const CUISINE_LABELS: Record<string, string> = { tunisien: 'Tunisien', italien: 'Italien', francais: 'Français', chinois: 'Chinois', thailandais: 'Thaïlandais', fusion: 'Fusion tuniso-italienne', international: 'Autre cuisine' };
 
 interface Props {
   suggestion: Suggestion;
