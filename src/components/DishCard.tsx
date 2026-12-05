@@ -13,9 +13,11 @@ interface Props {
   suggestion: Suggestion;
   guests: Guests;
   pantry: Set<string>;
+  /** Mode recettes libres : case « au panier ». */
+  basket?: { inBasket: boolean; onToggle: () => void };
 }
 
-export function DishCard({ suggestion: s, guests, pantry }: Props) {
+export function DishCard({ suggestion: s, guests, pantry, basket }: Props) {
   const [open, setOpen] = useState(false);
   const d = s.dish;
   const list = shoppingList(d, guests, pantry);
@@ -48,6 +50,13 @@ export function DishCard({ suggestion: s, guests, pantry }: Props) {
           <span className="small">du frigo</span>
         </div>
       </header>
+
+      {basket && (
+        <label className="check basket-toggle">
+          <input type="checkbox" checked={basket.inBasket} onChange={basket.onToggle} />
+          Ajouter au panier
+        </label>
+      )}
 
       <div className="badges">
         {s.suitableFor.map((name) => (

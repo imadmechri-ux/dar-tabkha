@@ -169,3 +169,8 @@ ol.steps p { margin: 4px 0 0; }
 .card-check { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; margin: 0 0 14px; }
 .pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 4px 0 16px; }
 .pager button { flex: 0 0 auto; }
+.basket-toggle { margin: 4px 0 8px; }
+.basket-dishes, .basket-items { list-style: none; padding: 0; margin: 0 0 8px; }
+.basket-dishes li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.basket-items li { padding: 6px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.basket-text { white-space: pre-wrap; background: var(--bg); padding: 10px; border-radius: 10px; font-size: 0.85rem; }

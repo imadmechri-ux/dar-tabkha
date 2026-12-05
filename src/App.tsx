@@ -10,6 +10,8 @@ import type { MealType } from './types';
 import { SEASON_LABELS, seasonOf } from './engine/season';
 import type { Cuisine } from './types';
 import { CUISINE_LABELS } from './components/DishCard';
+import { BasketPanel } from './components/BasketPanel';
+import { dishesByIds } from './engine/basket';
 
 export default function App() {
   const [state, setState] = useState<AppState>(() => loadState());
@@ -21,11 +23,15 @@ export default function App() {
   const [showSeasonal, setShowSeasonal] = useState(false);
   const [page, setPage] = useState(0);
   const [cuisines, setCuisines] = useState<Cuisine[]>([]);
+  const [mode, setMode] = useState<'frigo' | 'libre'>('frigo');
+  const [basketIds, setBasketIds] = useState<string[]>([]);
   const PAGE_SIZE = 6;
 
   useEffect(() => saveState(state), [state]);
 
   const pantry = useMemo(() => new Set(state.pantry), [state.pantry]);
+  // En mode « recettes libres », le frigo ne filtre pas les plats : on classe sans lui.
+  const rankPantry = useMemo(() => (mode === 'libre' ? new Set<string>() : pantry), [mode, pantry]);
   const eating = useMemo(
     () => state.household.profiles.filter((p) => (eatingIds ?? state.household.profiles.map((x) => x.id)).includes(p.id)),
     [state.household.profiles, eatingIds],
@@ -37,13 +43,13 @@ export default function App() {
       suggestDishes({
         meal,
         guests,
-        pantry,
+        pantry: rankPantry,
         profiles: eating.length ? eating : state.household.profiles,
         maxTimeMinutes: maxTime === '' ? undefined : maxTime,
         limit: 200,
         cuisines,
       }),
-    [meal, guests, pantry, eating, maxTime, state.household.profiles, cuisines],
+    [meal, guests, rankPantry, eating, maxTime, state.household.profiles, cuisines],
   );
   const pageCount = Math.max(1, Math.ceil(ranked.suggestions.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount - 1);
@@ -67,14 +73,14 @@ export default function App() {
       suggestDishes({
         meal,
         guests,
-        pantry,
+        pantry: rankPantry,
         profiles: eating.length ? eating : state.household.profiles,
         maxTimeMinutes: maxTime === '' ? undefined : maxTime,
         limit: 80,
         season: currentSeason,
         cuisines,
       }).suggestions.find((x) => x.seasonal),
-    [meal, guests, pantry, eating, maxTime, state.household.profiles, currentSeason, cuisines],
+    [meal, guests, rankPantry, eating, maxTime, state.household.profiles, currentSeason, cuisines],
   );
 
   return (
@@ -133,6 +139,17 @@ export default function App() {
             </label>
 
             <fieldset>
+              <legend>Mode</legend>
+              <div className="seg">
+                <button className={mode === 'frigo' ? 'on' : ''} onClick={() => setMode('frigo')}>Selon mon frigo</button>
+                <button className={mode === 'libre' ? 'on' : ''} onClick={() => setMode('libre')}>Recettes libres</button>
+              </div>
+              {mode === 'libre' && (
+                <p className="muted small">Les plats ne dépendent plus du frigo. Coche ceux qui te plaisent : la liste de courses se fait ensuite.</p>
+              )}
+            </fieldset>
+
+            <fieldset>
               <legend>Cuisines (une ou plusieurs ; aucune = toutes)</legend>
               <div className="chips">
                 {(Object.keys(CUISINE_LABELS) as Cuisine[]).map((c) => {
@@ -182,7 +199,7 @@ export default function App() {
           {showSeasonal && seasonalPick && (
             <>
               <h2 className="section-title">Recette de saison · {SEASON_LABELS[currentSeason]}</h2>
-              <DishCard suggestion={seasonalPick} guests={guests} pantry={pantry} />
+              <DishCard suggestion={seasonalPick} guests={guests} pantry={rankPantry} />
             </>
           )}
 
@@ -191,8 +208,32 @@ export default function App() {
             <p className="card">Aucune idée avec ces réglages. Ajoute des ingrédients dans « Frigo », ou assouplis les contraintes du foyer.</p>
           )}
           {result.suggestions.map((s) => (
-            <DishCard key={s.dish.id} suggestion={s} guests={guests} pantry={pantry} />
+            <DishCard
+              key={s.dish.id}
+              suggestion={s}
+              guests={guests}
+              pantry={rankPantry}
+              basket={
+                mode === 'libre'
+                  ? {
+                      inBasket: basketIds.includes(s.dish.id),
+                      onToggle: () =>
+                        setBasketIds(basketIds.includes(s.dish.id) ? basketIds.filter((x) => x !== s.dish.id) : [...basketIds, s.dish.id]),
+                    }
+                  : undefined
+              }
+            />
           ))}
+
+          {mode === 'libre' && basketIds.length > 0 && (
+            <BasketPanel
+              dishes={dishesByIds(basketIds)}
+              guests={guests}
+              pantry={pantry}
+              onRemove={(id) => setBasketIds(basketIds.filter((x) => x !== id))}
+              onClear={() => setBasketIds([])}
+            />
+          )}
 
           {pageCount > 1 && (
             <div className="pager">
